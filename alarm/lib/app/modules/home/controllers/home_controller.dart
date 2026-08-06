@@ -1,23 +1,11 @@
-import 'package:get/get.dart';
+import 'package:flutter/foundation.dart';
 
-class HomeController extends GetxController {
-  //TODO: Implement HomeController
+class HomeController extends ChangeNotifier {
+  int _count = 0;
+  int get count => _count;
 
-  final count = 0.obs;
-  @override
-  void onInit() {
-    super.onInit();
+  void increment() {
+    _count++;
+    notifyListeners();
   }
-
-  @override
-  void onReady() {
-    super.onReady();
-  }
-
-  @override
-  void onClose() {
-    super.onClose();
-  }
-
-  void increment() => count.value++;
 }
