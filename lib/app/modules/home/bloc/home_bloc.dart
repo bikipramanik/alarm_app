@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../data/helpers/alarm_helper.dart';
 import '../../../data/models/alarm_model.dart';
+import '../../../services/native_alarm_service.dart';
 import 'home_event.dart';
 import 'home_state.dart';
 
@@ -48,7 +50,21 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     final updatedAlarms = state.alarms.map((alarm) {
       if (alarm.id == event.id) {
         final newEnabled = event.isEnabled ?? !alarm.isEnabled;
-        return alarm.copyWith(isEnabled: newEnabled);
+        final updated = alarm.copyWith(isEnabled: newEnabled);
+
+        if (newEnabled) {
+          final triggerAt = AlarmHelper.getNextOccurrence(updated);
+          NativeAlarmService.scheduleAlarm(
+            id: updated.id,
+            triggerAt: triggerAt,
+            label: updated.label,
+            ringtone: updated.ringtone,
+          );
+        } else {
+          NativeAlarmService.cancelAlarm(updated.id);
+        }
+
+        return updated;
       }
       return alarm;
     }).toList();
@@ -60,7 +76,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   }
 
   void _onAddAlarm(HomeAddAlarm event, Emitter<HomeState> emit) {
-    final updatedAlarms = List<AlarmModel>.from(state.alarms)..add(event.alarm);
+    final newAlarm = event.alarm;
+    final updatedAlarms = List<AlarmModel>.from(state.alarms)..add(newAlarm);
+    
     // Sort alarms by time
     updatedAlarms.sort((a, b) {
       final aMin = a.hour * 60 + a.minute;
@@ -68,17 +86,39 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       return aMin.compareTo(bMin);
     });
 
+    if (newAlarm.isEnabled) {
+      final triggerAt = AlarmHelper.getNextOccurrence(newAlarm);
+      NativeAlarmService.scheduleAlarm(
+        id: newAlarm.id,
+        triggerAt: triggerAt,
+        label: newAlarm.label,
+        ringtone: newAlarm.ringtone,
+      );
+    }
+
     emit(state.copyWith(
       alarms: updatedAlarms,
       status: HomeStatus.success,
-      message: 'Alarm set for ${event.alarm.timeFormatted}',
+      message: 'Alarm set for ${newAlarm.timeFormatted}',
     ));
   }
 
   void _onUpdateAlarm(HomeUpdateAlarm event, Emitter<HomeState> emit) {
     final updatedAlarms = state.alarms.map((alarm) {
       if (alarm.id == event.alarm.id) {
-        return event.alarm;
+        final updated = event.alarm;
+        if (updated.isEnabled) {
+          final triggerAt = AlarmHelper.getNextOccurrence(updated);
+          NativeAlarmService.scheduleAlarm(
+            id: updated.id,
+            triggerAt: triggerAt,
+            label: updated.label,
+            ringtone: updated.ringtone,
+          );
+        } else {
+          NativeAlarmService.cancelAlarm(updated.id);
+        }
+        return updated;
       }
       return alarm;
     }).toList();
@@ -96,6 +136,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   }
 
   void _onDeleteAlarm(HomeDeleteAlarm event, Emitter<HomeState> emit) {
+    NativeAlarmService.cancelAlarm(event.id);
     final updatedAlarms = state.alarms.where((a) => a.id != event.id).toList();
     emit(state.copyWith(
       alarms: updatedAlarms,
