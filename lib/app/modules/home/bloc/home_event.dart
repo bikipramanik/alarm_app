@@ -49,6 +49,28 @@ class HomeDeleteAlarm extends HomeEvent {
   List<Object?> get props => [id];
 }
 
+class HomeAlarmTriggered extends HomeEvent {
+  final String id;
+  final String label;
+
+  const HomeAlarmTriggered({required this.id, required this.label});
+
+  @override
+  List<Object?> get props => [id, label];
+}
+
+class HomeStopRinging extends HomeEvent {
+  const HomeStopRinging();
+}
+
+class HomeSnoozeRinging extends HomeEvent {
+  const HomeSnoozeRinging();
+}
+
+class HomeTestRinging extends HomeEvent {
+  const HomeTestRinging();
+}
+
 class HomeTabChanged extends HomeEvent {
   final int tabIndex;
 
@@ -57,3 +79,4 @@ class HomeTabChanged extends HomeEvent {
   @override
   List<Object?> get props => [tabIndex];
 }
+

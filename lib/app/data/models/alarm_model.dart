@@ -68,4 +68,33 @@ class AlarmModel {
       snoozeConfig: snoozeConfig ?? this.snoozeConfig,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'hour': hour,
+      'minute': minute,
+      'label': label,
+      'repeatDays': repeatDays,
+      'isEnabled': isEnabled,
+      'ringtone': ringtone,
+      'deleteAfterDismiss': deleteAfterDismiss,
+      'snoozeConfig': snoozeConfig,
+    };
+  }
+
+  factory AlarmModel.fromJson(Map<String, dynamic> json) {
+    return AlarmModel(
+      id: json['id'] as String? ?? DateTime.now().millisecondsSinceEpoch.toString(),
+      hour: json['hour'] as int? ?? 8,
+      minute: json['minute'] as int? ?? 0,
+      label: json['label'] as String? ?? 'Alarm',
+      repeatDays: (json['repeatDays'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+      isEnabled: json['isEnabled'] as bool? ?? false,
+      ringtone: json['ringtone'] as String? ?? 'Default ringtone',
+      deleteAfterDismiss: json['deleteAfterDismiss'] as bool? ?? false,
+      snoozeConfig: json['snoozeConfig'] as String? ?? '5 times, 5-min interval',
+    );
+  }
 }
+

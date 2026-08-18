@@ -23,11 +23,14 @@ import androidx.annotation.RequiresPermission
 import androidx.core.app.NotificationCompat
 import com.example.alarm_app.R
 
-class AlarmService : Service() {//A Service is an Android component designed to perform work that shouldn't depend on an Activity being visible.
+import com.example.alarm_app.MainActivity
+
+class AlarmService : Service() {
 
     //You need two things while the alarm is ringing.
     private var mediaPlayer: MediaPlayer? = null
     private var vibrator: Vibrator? = null
+    private var ringtonePlayer: android.media.Ringtone? = null
 
     companion object {
         const val CHANNEL_ID = "alarm_ringing_channel"
@@ -43,6 +46,7 @@ class AlarmService : Service() {//A Service is an Android component designed to 
     @RequiresPermission(Manifest.permission.VIBRATE)
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP_ALARM) {//The user wants to stop the alarm
+            Log.d("AlarmService", "🛑 [STOP ALARM] Stopping ringing service...")
             stopRinging()
             stopSelf()
             return START_NOT_STICKY//If this service is killed, don't automatically recreate it
@@ -51,12 +55,15 @@ class AlarmService : Service() {//A Service is an Android component designed to 
         val alarmId = intent?.getStringExtra("alarm_id") ?: "1"
         val label = intent?.getStringExtra("label") ?: "Alarm"
         val ringtoneUriStr = intent?.getStringExtra("ringtone")
-        val enableVibration = intent?.getBooleanExtra("vibration", true) ?: true//Give me the vibration boolean. If it doesn't exist, use true
+        val enableVibration = intent?.getBooleanExtra("vibration", true) ?: true
 
-        Log.d("AlarmService", "Starting ringing service for alarm: $alarmId ($label)")
+        Log.d("AlarmService", "🔔 [ALARM RINGING] Starting ringing service for alarm id=$alarmId ($label)")
 
-        val notification = buildForegroundNotification(alarmId, label) //need a foreground notification because you're running:Foreground Service
-        startForeground(NOTIFICATION_ID, notification) //Android, this service is actively doing important foreground work
+        // Notify Flutter UI if open or active
+        MainActivity.notifyFlutterAlarmRinging(alarmId, label)
+
+        val notification = buildForegroundNotification(alarmId, label)
+        startForeground(NOTIFICATION_ID, notification)
 
         startRingtone(ringtoneUriStr)
         if (enableVibration) {
@@ -68,27 +75,64 @@ class AlarmService : Service() {//A Service is an Android component designed to 
 
     private fun startRingtone(ringtoneUriStr: String?) {
         try {
-            val soundUri: Uri = if (!ringtoneUriStr.isNull_or_empty()) {
-                Uri.parse(ringtoneUriStr)
-            } else {
-                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            var soundUri: Uri? = null
+
+            // Check if ringtoneUriStr is a valid URI string
+            if (!ringtoneUriStr.isNull_or_empty() && (
+                    ringtoneUriStr!!.startsWith("content://") ||
+                    ringtoneUriStr.startsWith("file://") ||
+                    ringtoneUriStr.startsWith("android.resource://")
+                )) {
+                try {
+                    soundUri = Uri.parse(ringtoneUriStr)
+                } catch (e: Exception) {
+                    Log.w("AlarmService", "⚠️ Could not parse ringtone URI: $ringtoneUriStr", e)
+                }
             }
 
-            mediaPlayer = MediaPlayer().apply {
-                setDataSource(applicationContext, soundUri)
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                )
-                isLooping = true
-                prepare()
-                start()
+            // Fallback to System Alarm sound, Notification sound, or Ringtone sound
+            if (soundUri == null) {
+                soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+            }
+
+            Log.d("AlarmService", "🔊 Playing alarm ringtone from URI: $soundUri")
+
+            if (soundUri != null) {
+                try {
+                    mediaPlayer = MediaPlayer().apply {
+                        setDataSource(applicationContext, soundUri)
+                        setAudioAttributes(
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_ALARM)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                .build()
+                        )
+                        isLooping = true
+                        prepare()
+                        start()
+                    }
+                    Log.d("AlarmService", "🎶 MediaPlayer successfully playing ringtone!")
+                    return
+                } catch (mpEx: Exception) {
+                    Log.e("AlarmService", "⚠️ MediaPlayer failed, trying RingtoneManager fallback", mpEx)
+                }
+
+                // Secondary Fallback using RingtoneManager
+                try {
+                    ringtonePlayer = RingtoneManager.getRingtone(applicationContext, soundUri)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        ringtonePlayer?.isLooping = true
+                    }
+                    ringtonePlayer?.play()
+                    Log.d("AlarmService", "🔔 RingtoneManager fallback playing ringtone!")
+                } catch (rtEx: Exception) {
+                    Log.e("AlarmService", "❌ RingtoneManager fallback failed", rtEx)
+                }
             }
         } catch (e: Exception) {
-            Log.e("AlarmService", "Error starting ringtone", e)
+            Log.e("AlarmService", "❌ Error starting ringtone", e)
         }
     }
 
@@ -123,6 +167,13 @@ class AlarmService : Service() {//A Service is an Android component designed to 
             mediaPlayer = null
         } catch (e: Exception) {
             Log.e("AlarmService", "Error stopping player", e)
+        }
+
+        try {
+            ringtonePlayer?.stop()
+            ringtonePlayer = null
+        } catch (e: Exception) {
+            Log.e("AlarmService", "Error stopping ringtonePlayer", e)
         }
 
         try {

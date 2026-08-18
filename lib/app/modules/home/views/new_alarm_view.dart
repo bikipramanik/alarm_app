@@ -203,26 +203,40 @@ class _NewAlarmViewState extends State<NewAlarmView> {
         ),
         centerTitle: true,
         title: Text(
-          widget.existingAlarm != null ? 'Edit alarm' : 'New alarm',
+          widget.existingAlarm != null ? '✏️ Edit Alarm' : '➕ Set New Alarm',
           style: const TextStyle(
             color: Colors.white,
-            fontSize: 18,
-            fontWeight: FontWeight.w500,
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
           ),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.check, color: Colors.white, size: 26),
-            onPressed: _saveAlarm,
+          Padding(
+            padding: const EdgeInsets.only(right: 8.0),
+            child: TextButton.icon(
+              onPressed: _saveAlarm,
+              icon: const Text('💾', style: TextStyle(fontSize: 16)),
+              label: const Text('SAVE', style: TextStyle(color: AppTheme.primaryOrange, fontWeight: FontWeight.bold, fontSize: 16)),
+            ),
           ),
-          const SizedBox(width: 8),
         ],
       ),
       body: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Header label
+            const Center(
+              child: Text(
+                '⏰ Select Time',
+                style: TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Time Picker Wheel
             TimePickerWheel(
               initialHour: _selectedHour,
               initialMinute: _selectedMinute,
@@ -233,15 +247,16 @@ class _NewAlarmViewState extends State<NewAlarmView> {
             ),
             const SizedBox(height: 24),
 
+            // Settings Group 1: Repeat & Date
             _buildCardGroup([
               _buildSettingRow(
-                title: 'Repeat',
+                title: '📅 Repeat Days',
                 value: _repeatSummaryText,
                 onTap: _showRepeatDialog,
               ),
               const Divider(color: AppTheme.dividerColor, height: 1),
               _buildSettingRow(
-                title: 'Date',
+                title: '📆 Target Date',
                 value: _dateText,
                 onTap: () async {
                   final picked = await showDatePicker(
@@ -272,15 +287,16 @@ class _NewAlarmViewState extends State<NewAlarmView> {
 
             const SizedBox(height: 16),
 
+            // Settings Group 2: Label & Sound
             _buildCardGroup([
               _buildSettingRow(
-                title: 'Label',
-                value: _label.isNotEmpty ? _label : null,
+                title: '📝 Alarm Label',
+                value: _label.isNotEmpty ? _label : 'Tap to add name',
                 onTap: _showLabelDialog,
               ),
               const Divider(color: AppTheme.dividerColor, height: 1),
               _buildSettingRow(
-                title: 'Ringtone & vibration',
+                title: '🔔 Ringtone & Sound',
                 value: _ringtone,
                 onTap: () {},
               ),
@@ -295,7 +311,7 @@ class _NewAlarmViewState extends State<NewAlarmView> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: const [
                           Text(
-                            'Delete this alarm after the reminder is turned off',
+                            '🗑️ Auto-delete after dismiss',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 15,
@@ -304,7 +320,7 @@ class _NewAlarmViewState extends State<NewAlarmView> {
                           ),
                           SizedBox(height: 4),
                           Text(
-                            'This alarm will be deleted when you dismiss it while ringing.',
+                            'Automatically removes this alarm when dismissed while ringing.',
                             style: TextStyle(
                               color: AppTheme.textSecondary,
                               fontSize: 12,
@@ -331,25 +347,38 @@ class _NewAlarmViewState extends State<NewAlarmView> {
               ),
             ]),
 
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
 
-            _buildCardGroup([
-              _buildSettingRow(
-                title: 'Snooze',
-                value: _snoozeConfig,
-                onTap: () {},
+            // Save Alarm Big Button
+            SizedBox(
+              width: double.infinity,
+              height: 56,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryOrange,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                onPressed: _saveAlarm,
+                icon: const Text('💾', style: TextStyle(fontSize: 22)),
+                label: const Text(
+                  'SAVE ALARM',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+                ),
               ),
-            ]),
+            ),
 
             if (widget.existingAlarm != null) ...[
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(
+                height: 54,
+                child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF2A1515),
                     foregroundColor: Colors.redAccent,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),
@@ -358,7 +387,8 @@ class _NewAlarmViewState extends State<NewAlarmView> {
                     context.read<HomeBloc>().add(HomeDeleteAlarm(widget.existingAlarm!.id));
                     Navigator.of(context).pop();
                   },
-                  child: const Text('Delete Alarm', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  icon: const Text('🗑️', style: TextStyle(fontSize: 20)),
+                  label: const Text('DELETE ALARM', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],
@@ -398,7 +428,7 @@ class _NewAlarmViewState extends State<NewAlarmView> {
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 16,
-                fontWeight: FontWeight.w400,
+                fontWeight: FontWeight.w500,
               ),
             ),
             const Spacer(),
@@ -423,3 +453,4 @@ class _NewAlarmViewState extends State<NewAlarmView> {
     );
   }
 }
+

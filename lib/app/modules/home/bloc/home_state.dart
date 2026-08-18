@@ -8,20 +8,27 @@ class HomeState extends Equatable {
   final int selectedTabIndex;
   final HomeStatus status;
   final String? message;
+  final bool isRinging;
+  final String ringingLabel;
+  final String ringingId;
 
   const HomeState({
     this.alarms = const [],
     this.selectedTabIndex = 0,
     this.status = HomeStatus.initial,
     this.message,
+    this.isRinging = false,
+    this.ringingLabel = 'Alarm',
+    this.ringingId = '1',
   });
+
+  int get activeCount => alarms.where((a) => a.isEnabled).length;
 
   String get statusMessage {
     final activeAlarms = alarms.where((a) => a.isEnabled).toList();
     if (activeAlarms.isEmpty) {
-      return 'All alarms off';
+      return '🔴 All Alarms Off';
     }
-    // Calculate nearest active alarm time
     final now = DateTime.now();
     int minDifferenceMinutes = 7 * 24 * 60; // 1 week cap
     for (final alarm in activeAlarms) {
@@ -37,11 +44,11 @@ class HomeState extends Equatable {
     final hours = minDifferenceMinutes ~/ 60;
     final mins = minDifferenceMinutes % 60;
     if (hours > 0 && mins > 0) {
-      return 'Alarm in $hours hr $mins min';
+      return '⏰ Next alarm in $hours hr $mins min';
     } else if (hours > 0) {
-      return 'Alarm in $hours hr';
+      return '⏰ Next alarm in $hours hr';
     } else {
-      return 'Alarm in $mins min';
+      return '⏰ Next alarm in $mins min';
     }
   }
 
@@ -50,15 +57,30 @@ class HomeState extends Equatable {
     int? selectedTabIndex,
     HomeStatus? status,
     String? message,
+    bool? isRinging,
+    String? ringingLabel,
+    String? ringingId,
   }) {
     return HomeState(
       alarms: alarms ?? this.alarms,
       selectedTabIndex: selectedTabIndex ?? this.selectedTabIndex,
       status: status ?? this.status,
       message: message,
+      isRinging: isRinging ?? this.isRinging,
+      ringingLabel: ringingLabel ?? this.ringingLabel,
+      ringingId: ringingId ?? this.ringingId,
     );
   }
 
   @override
-  List<Object?> get props => [alarms, selectedTabIndex, status, message];
+  List<Object?> get props => [
+        alarms,
+        selectedTabIndex,
+        status,
+        message,
+        isRinging,
+        ringingLabel,
+        ringingId,
+      ];
 }
+
