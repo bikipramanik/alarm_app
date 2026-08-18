@@ -41,11 +41,15 @@ class _HomeViewBody extends StatelessWidget {
         if (state.message != null) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(state.message!),
+              content: Text(
+                state.message!,
+                style: const TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.w500),
+              ),
               backgroundColor: AppTheme.cardColorSecondary,
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
               ),
               duration: const Duration(seconds: 2),
             ),
@@ -55,74 +59,93 @@ class _HomeViewBody extends StatelessWidget {
       builder: (context, state) {
         return Stack(
           children: [
-            // Main Simple Alarm Screen
+            // Main Alarm Screen
             Scaffold(
               backgroundColor: AppTheme.backgroundColor,
               appBar: AppBar(
                 backgroundColor: AppTheme.backgroundColor,
                 elevation: 0,
-                title: const Row(
+                title: Row(
                   children: [
-                    Text('⏰ ', style: TextStyle(fontSize: 26)),
-                    Text(
-                      'My Alarms',
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryOrangeGlow,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.alarm_rounded,
+                        color: AppTheme.primaryOrange,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Text(
+                      'Alarms',
                       style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.5,
+                        color: AppTheme.textPrimary,
                       ),
                     ),
                   ],
                 ),
-                centerTitle: false,
                 actions: [
-                  // Test Ringing UI Button
+                  // Test Ringing Action Button
                   Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: TextButton.icon(
-                      style: TextButton.styleFrom(
-                        backgroundColor: const Color(0xFF2C2C2E),
+                    padding: const EdgeInsets.only(right: 16),
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.textPrimary,
+                        backgroundColor: AppTheme.cardColor,
+                        side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(14),
                         ),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       ),
                       onPressed: () {
                         context.read<HomeBloc>().add(const HomeTestRinging());
                       },
-                      icon: const Text('🧪', style: TextStyle(fontSize: 16)),
+                      icon: const Icon(Icons.science_outlined, size: 16, color: AppTheme.primaryOrange),
                       label: const Text(
                         'Test Ringing',
-                        style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.textPrimary,
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
               body: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 18),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 12),
 
-                    // Active Alarms Status Header Card
+                    // Active Alarms Banner Card
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                      padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: state.activeCount > 0
-                              ? [const Color(0xFF1E3A2B), const Color(0xFF14241B)]
-                              : [const Color(0xFF2A2A2E), const Color(0xFF1C1C1E)],
+                              ? [const Color(0xFF10261E), const Color(0xFF0E1A16)]
+                              : [AppTheme.cardColor, const Color(0xFF10131B)],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(22),
                         border: Border.all(
                           color: state.activeCount > 0
-                              ? const Color(0xFF34C759).withValues(alpha: 0.4)
-                              : Colors.white12,
-                          width: 1.5,
+                              ? AppTheme.activeGreen.withValues(alpha: 0.4)
+                              : Colors.white.withValues(alpha: 0.08),
+                          width: 1.2,
                         ),
                       ),
                       child: Row(
@@ -132,37 +155,38 @@ class _HomeViewBody extends StatelessWidget {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: state.activeCount > 0
-                                  ? const Color(0xFF34C759).withValues(alpha: 0.2)
-                                  : Colors.white10,
+                                  ? AppTheme.activeGreenGlow
+                                  : AppTheme.cardColorSecondary,
                             ),
-                            child: Text(
-                              state.activeCount > 0 ? '🟢' : '🔴',
-                              style: const TextStyle(fontSize: 22),
+                            child: Icon(
+                              state.activeCount > 0 ? Icons.access_time_filled_rounded : Icons.access_time_rounded,
+                              color: state.activeCount > 0 ? AppTheme.activeGreen : AppTheme.textMuted,
+                              size: 24,
                             ),
                           ),
-                          const SizedBox(width: 14),
+                          const SizedBox(width: 16),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   state.activeCount > 0
-                                      ? '${state.activeCount} Alarm${state.activeCount > 1 ? 's' : ''} Activated'
-                                      : 'No Alarms Activated',
+                                      ? '${state.activeCount} Alarm${state.activeCount > 1 ? 's' : ''} Active'
+                                      : 'All Alarms Off',
                                   style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
                                     color: state.activeCount > 0
-                                        ? const Color(0xFF34C759)
-                                        : Colors.white60,
+                                        ? AppTheme.activeGreen
+                                        : AppTheme.textSecondary,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
                                   state.statusMessage,
                                   style: const TextStyle(
-                                    fontSize: 14,
-                                    color: Color(0xDDFFFFFF),
+                                    fontSize: 13,
+                                    color: AppTheme.textSecondary,
                                   ),
                                 ),
                               ],
@@ -172,25 +196,27 @@ class _HomeViewBody extends StatelessWidget {
                       ),
                     ),
 
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 22),
 
-                    // Alarms Header Title
-                    const Row(
+                    // Alarms List Header
+                    Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          '📋 Alarm List',
+                        const Text(
+                          'YOUR ALARMS',
                           style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.2,
+                            color: AppTheme.textSecondary,
                           ),
                         ),
                         Text(
-                          'Tap card to edit',
-                          style: TextStyle(
+                          '${state.alarms.length} Total',
+                          style: const TextStyle(
                             fontSize: 12,
-                            color: AppTheme.textSecondary,
+                            color: AppTheme.textMuted,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ],
@@ -204,16 +230,32 @@ class _HomeViewBody extends StatelessWidget {
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  const Text('⏰', style: TextStyle(fontSize: 48)),
-                                  const SizedBox(height: 12),
+                                  Container(
+                                    padding: const EdgeInsets.all(20),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.cardColor,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+                                    ),
+                                    child: const Icon(
+                                      Icons.alarm_off_rounded,
+                                      size: 48,
+                                      color: AppTheme.textMuted,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
                                   const Text(
                                     'No alarms created yet',
-                                    style: TextStyle(color: Colors.white70, fontSize: 18, fontWeight: FontWeight.bold),
+                                    style: TextStyle(
+                                      color: AppTheme.textPrimary,
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                   const SizedBox(height: 6),
                                   const Text(
-                                    'Tap the ➕ button below to add your first alarm!',
-                                    style: TextStyle(color: AppTheme.textSecondary, fontSize: 14),
+                                    'Tap the button below to add your first alarm.',
+                                    style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
                                   ),
                                 ],
                               ),
@@ -240,15 +282,15 @@ class _HomeViewBody extends StatelessWidget {
               ),
               floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
               floatingActionButton: Padding(
-                padding: const EdgeInsets.only(bottom: 8.0),
+                padding: const EdgeInsets.only(bottom: 12.0),
                 child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(30),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.primaryOrange.withValues(alpha: 0.45),
+                        color: AppTheme.primaryOrange.withValues(alpha: 0.35),
                         blurRadius: 20,
-                        spreadRadius: 4,
+                        spreadRadius: 2,
                         offset: const Offset(0, 4),
                       ),
                     ],
@@ -258,14 +300,14 @@ class _HomeViewBody extends StatelessWidget {
                     backgroundColor: AppTheme.primaryOrange,
                     elevation: 4,
                     onPressed: () => _openNewAlarmView(context),
-                    icon: const Text('➕', style: TextStyle(fontSize: 20)),
+                    icon: const Icon(Icons.add_rounded, size: 22, color: Colors.white),
                     label: const Text(
-                      'ADD ALARM',
+                      'Add Alarm',
                       style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
                         color: Colors.white,
-                        letterSpacing: 0.5,
+                        letterSpacing: 0.3,
                       ),
                     ),
                   ),
@@ -284,4 +326,3 @@ class _HomeViewBody extends StatelessWidget {
     );
   }
 }
-

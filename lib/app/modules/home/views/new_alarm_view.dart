@@ -22,7 +22,8 @@ class _NewAlarmViewState extends State<NewAlarmView> {
   late String _ringtone;
   late bool _deleteAfterDismiss;
   late String _snoozeConfig;
-  late String _dateText;
+
+  static const List<String> _weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   @override
   void initState() {
@@ -36,17 +37,15 @@ class _NewAlarmViewState extends State<NewAlarmView> {
       _ringtone = alarm.ringtone;
       _deleteAfterDismiss = alarm.deleteAfterDismiss;
       _snoozeConfig = alarm.snoozeConfig;
-      _dateText = 'Tomorrow';
     } else {
       final now = DateTime.now();
       _selectedHour = now.hour;
       _selectedMinute = now.minute;
       _label = '';
-      _repeatDays = ['Once'];
+      _repeatDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
       _ringtone = 'Default ringtone';
       _deleteAfterDismiss = false;
       _snoozeConfig = '5 times, 5-min interval';
-      _dateText = 'Tomorrow';
     }
   }
 
@@ -55,7 +54,7 @@ class _NewAlarmViewState extends State<NewAlarmView> {
       id: widget.existingAlarm?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
       hour: _selectedHour,
       minute: _selectedMinute,
-      label: _label.isEmpty ? 'Example' : _label,
+      label: _label.isEmpty ? 'Alarm' : _label,
       repeatDays: _repeatDays,
       isEnabled: true,
       ringtone: _ringtone,
@@ -71,69 +70,18 @@ class _NewAlarmViewState extends State<NewAlarmView> {
     Navigator.of(context).pop();
   }
 
-  void _showRepeatDialog() {
-    final daysOfWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              backgroundColor: AppTheme.cardColor,
-              title: const Text('Repeat', style: TextStyle(color: Colors.white)),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ListTile(
-                      title: const Text('Once', style: TextStyle(color: Colors.white)),
-                      trailing: _repeatDays.contains('Once')
-                          ? const Icon(Icons.check, color: AppTheme.primaryOrange)
-                          : null,
-                      onTap: () {
-                        setState(() => _repeatDays = ['Once']);
-                        setDialogState(() {});
-                        Navigator.pop(ctx);
-                      },
-                    ),
-                    const Divider(color: AppTheme.dividerColor),
-                    ...daysOfWeek.map((day) {
-                      final isSelected = _repeatDays.contains(day) && !_repeatDays.contains('Once');
-                      return CheckboxListTile(
-                        title: Text(day, style: const TextStyle(color: Colors.white)),
-                        value: isSelected,
-                        activeColor: AppTheme.primaryOrange,
-                        onChanged: (checked) {
-                          setDialogState(() {
-                            setState(() {
-                              _repeatDays.remove('Once');
-                              if (checked == true) {
-                                if (!_repeatDays.contains(day)) _repeatDays.add(day);
-                              } else {
-                                _repeatDays.remove(day);
-                              }
-                              if (_repeatDays.isEmpty) {
-                                _repeatDays = ['Once'];
-                              }
-                            });
-                          });
-                        },
-                      );
-                    }),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Done', style: TextStyle(color: AppTheme.primaryOrange)),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
+  void _toggleDay(String day) {
+    setState(() {
+      _repeatDays.remove('Once');
+      if (_repeatDays.contains(day)) {
+        _repeatDays.remove(day);
+      } else {
+        _repeatDays.add(day);
+      }
+      if (_repeatDays.isEmpty) {
+        _repeatDays = ['Once'];
+      }
+    });
   }
 
   void _showLabelDialog() {
@@ -141,19 +89,29 @@ class _NewAlarmViewState extends State<NewAlarmView> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.cardColor,
-        title: const Text('Alarm Label', style: TextStyle(color: Colors.white)),
+        backgroundColor: AppTheme.cardColorSecondary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Alarm Label',
+          style: TextStyle(color: AppTheme.textPrimary, fontSize: 18, fontWeight: FontWeight.bold),
+        ),
         content: TextField(
           controller: controller,
-          style: const TextStyle(color: Colors.white),
-          decoration: const InputDecoration(
-            hintText: 'Enter label name',
-            hintStyle: TextStyle(color: AppTheme.textSecondary),
-            enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: AppTheme.dividerColor),
+          autofocus: true,
+          style: const TextStyle(color: AppTheme.textPrimary),
+          decoration: InputDecoration(
+            hintText: 'e.g. Work Meeting, Morning Gym',
+            hintStyle: const TextStyle(color: AppTheme.textMuted),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            filled: true,
+            fillColor: AppTheme.cardColor,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
             ),
-            focusedBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: AppTheme.primaryOrange),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppTheme.primaryOrange),
             ),
           ),
         ),
@@ -162,14 +120,18 @@ class _NewAlarmViewState extends State<NewAlarmView> {
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Cancel', style: TextStyle(color: AppTheme.textSecondary)),
           ),
-          TextButton(
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primaryOrange,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
             onPressed: () {
               setState(() {
                 _label = controller.text.trim();
               });
               Navigator.pop(ctx);
             },
-            child: const Text('OK', style: TextStyle(color: AppTheme.primaryOrange)),
+            child: const Text('Save', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -185,56 +147,67 @@ class _NewAlarmViewState extends State<NewAlarmView> {
       return 'Mon to Fri';
     }
     if (_repeatDays.length == 2 && weekends.every((d) => _repeatDays.contains(d))) {
-      return 'Sun Sat';
+      return 'Weekends';
     }
-    return _repeatDays.join(' ');
+    return _repeatDays.join(', ');
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.black,
+        backgroundColor: AppTheme.backgroundColor,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close, color: Colors.white, size: 26),
+          icon: const Icon(Icons.close_rounded, color: AppTheme.textPrimary, size: 24),
           onPressed: () => Navigator.of(context).pop(),
         ),
         centerTitle: true,
         title: Text(
-          widget.existingAlarm != null ? '✏️ Edit Alarm' : '➕ Set New Alarm',
+          widget.existingAlarm != null ? 'Edit Alarm' : 'Set Alarm',
           style: const TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
+            color: AppTheme.textPrimary,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
           ),
         ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 8.0),
-            child: TextButton.icon(
+            child: TextButton(
               onPressed: _saveAlarm,
-              icon: const Text('💾', style: TextStyle(fontSize: 16)),
-              label: const Text('SAVE', style: TextStyle(color: AppTheme.primaryOrange, fontWeight: FontWeight.bold, fontSize: 16)),
+              child: const Text(
+                'Save',
+                style: TextStyle(
+                  color: AppTheme.primaryOrange,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                ),
+              ),
             ),
           ),
         ],
       ),
       body: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header label
-            const Center(
+            // Section Header
+            const Padding(
+              padding: EdgeInsets.only(left: 4, bottom: 10),
               child: Text(
-                '⏰ Select Time',
-                style: TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.w600),
+                'TIME SCHEDULE',
+                style: TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                ),
               ),
             ),
-            const SizedBox(height: 12),
 
             // Time Picker Wheel
             TimePickerWheel(
@@ -245,91 +218,167 @@ class _NewAlarmViewState extends State<NewAlarmView> {
                 _selectedMinute = m;
               },
             ),
+
             const SizedBox(height: 24),
 
-            // Settings Group 1: Repeat & Date
-            _buildCardGroup([
-              _buildSettingRow(
-                title: '📅 Repeat Days',
-                value: _repeatSummaryText,
-                onTap: _showRepeatDialog,
+            // Section Header
+            const Padding(
+              padding: EdgeInsets.only(left: 4, bottom: 10),
+              child: Text(
+                'REPEAT SCHEDULE',
+                style: TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                ),
               ),
-              const Divider(color: AppTheme.dividerColor, height: 1),
-              _buildSettingRow(
-                title: '📆 Target Date',
-                value: _dateText,
-                onTap: () async {
-                  final picked = await showDatePicker(
-                    context: context,
-                    initialDate: DateTime.now().add(const Duration(days: 1)),
-                    firstDate: DateTime.now(),
-                    lastDate: DateTime.now().add(const Duration(days: 365)),
-                    builder: (context, child) {
-                      return Theme(
-                        data: ThemeData.dark().copyWith(
-                          colorScheme: const ColorScheme.dark(
-                            primary: AppTheme.primaryOrange,
-                            surface: AppTheme.cardColor,
+            ),
+
+            // Inline Day Selectors Container
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+              decoration: BoxDecoration(
+                color: AppTheme.cardColor,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Repeat Days',
+                        style: TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        _repeatSummaryText,
+                        style: const TextStyle(
+                          color: AppTheme.primaryOrange,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: _weekDays.map((day) {
+                      final isSelected = _repeatDays.contains(day) && !_repeatDays.contains('Once');
+                      return InkWell(
+                        onTap: () => _toggleDay(day),
+                        borderRadius: BorderRadius.circular(12),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: isSelected ? AppTheme.primaryOrange : AppTheme.cardColorSecondary,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isSelected
+                                  ? AppTheme.primaryOrange
+                                  : Colors.white.withValues(alpha: 0.08),
+                            ),
+                          ),
+                          child: Center(
+                            child: Text(
+                              day.substring(0, 1),
+                              style: TextStyle(
+                                color: isSelected ? Colors.white : AppTheme.textSecondary,
+                                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                fontSize: 14,
+                              ),
+                            ),
                           ),
                         ),
-                        child: child!,
                       );
-                    },
-                  );
-                  if (picked != null) {
-                    setState(() {
-                      _dateText = '${picked.day}/${picked.month}/${picked.year}';
-                    });
-                  }
-                },
+                    }).toList(),
+                  ),
+                ],
               ),
-            ]),
+            ),
 
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
 
-            // Settings Group 2: Label & Sound
+            // Section Header
+            const Padding(
+              padding: EdgeInsets.only(left: 4, bottom: 10),
+              child: Text(
+                'PREFERENCES',
+                style: TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ),
+
+            // Grouped Settings Card
             _buildCardGroup([
               _buildSettingRow(
-                title: '📝 Alarm Label',
-                value: _label.isNotEmpty ? _label : 'Tap to add name',
+                icon: Icons.label_outline_rounded,
+                title: 'Label',
+                value: _label.isNotEmpty ? _label : 'None',
                 onTap: _showLabelDialog,
               ),
               const Divider(color: AppTheme.dividerColor, height: 1),
               _buildSettingRow(
-                title: '🔔 Ringtone & Sound',
+                icon: Icons.notifications_none_rounded,
+                title: 'Ringtone',
                 value: _ringtone,
                 onTap: () {},
               ),
               const Divider(color: AppTheme.dividerColor, height: 1),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppTheme.cardColorSecondary,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.auto_delete_outlined,
+                        color: AppTheme.textSecondary,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: const [
                           Text(
-                            '🗑️ Auto-delete after dismiss',
+                            'Auto-delete after dismiss',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: AppTheme.textPrimary,
                               fontSize: 15,
-                              fontWeight: FontWeight.w400,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                          SizedBox(height: 4),
+                          SizedBox(height: 2),
                           Text(
-                            'Automatically removes this alarm when dismissed while ringing.',
+                            'Removes alarm automatically after ringing',
                             style: TextStyle(
-                              color: AppTheme.textSecondary,
+                              color: AppTheme.textMuted,
                               fontSize: 12,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 8),
                     Switch(
                       value: _deleteAfterDismiss,
                       onChanged: (val) {
@@ -337,8 +386,8 @@ class _NewAlarmViewState extends State<NewAlarmView> {
                           _deleteAfterDismiss = val;
                         });
                       },
-                      activeThumbColor: const Color(0xFF34C759),
-                      activeTrackColor: const Color(0xFF1E4627),
+                      activeThumbColor: AppTheme.activeGreen,
+                      activeTrackColor: AppTheme.activeGreenGlow,
                       inactiveThumbColor: AppTheme.switchOffThumb,
                       inactiveTrackColor: AppTheme.switchOffTrack,
                     ),
@@ -347,48 +396,58 @@ class _NewAlarmViewState extends State<NewAlarmView> {
               ),
             ]),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 28),
 
-            // Save Alarm Big Button
+            // Save Alarm Button
             SizedBox(
               width: double.infinity,
-              height: 56,
-              child: ElevatedButton.icon(
+              height: 54,
+              child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.primaryOrange,
                   foregroundColor: Colors.white,
+                  elevation: 2,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
                 ),
                 onPressed: _saveAlarm,
-                icon: const Text('💾', style: TextStyle(fontSize: 22)),
-                label: const Text(
-                  'SAVE ALARM',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+                child: const Text(
+                  'Save Alarm',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.3,
+                  ),
                 ),
               ),
             ),
 
             if (widget.existingAlarm != null) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               SizedBox(
                 width: double.infinity,
-                height: 54,
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2A1515),
-                    foregroundColor: Colors.redAccent,
+                height: 52,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFEF4444),
+                    backgroundColor: const Color(0xFFEF4444).withValues(alpha: 0.1),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(
+                        color: const Color(0xFFEF4444).withValues(alpha: 0.2),
+                      ),
                     ),
                   ),
                   onPressed: () {
                     context.read<HomeBloc>().add(HomeDeleteAlarm(widget.existingAlarm!.id));
                     Navigator.of(context).pop();
                   },
-                  icon: const Text('🗑️', style: TextStyle(fontSize: 20)),
-                  label: const Text('DELETE ALARM', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  icon: const Icon(Icons.delete_outline_rounded, size: 20),
+                  label: const Text(
+                    'Delete Alarm',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
             ],
@@ -403,7 +462,8 @@ class _NewAlarmViewState extends State<NewAlarmView> {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.cardColor,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
       ),
       child: Column(
         children: children,
@@ -412,22 +472,36 @@ class _NewAlarmViewState extends State<NewAlarmView> {
   }
 
   Widget _buildSettingRow({
+    required IconData icon,
     required String title,
     String? value,
     required VoidCallback onTap,
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppTheme.cardColorSecondary,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                icon,
+                color: AppTheme.textSecondary,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 14),
             Text(
               title,
               style: const TextStyle(
-                color: Colors.white,
-                fontSize: 16,
+                color: AppTheme.textPrimary,
+                fontSize: 15,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -443,7 +517,7 @@ class _NewAlarmViewState extends State<NewAlarmView> {
               const SizedBox(width: 6),
             ],
             const Icon(
-              Icons.chevron_right,
+              Icons.chevron_right_rounded,
               color: AppTheme.textSecondary,
               size: 20,
             ),
@@ -453,4 +527,3 @@ class _NewAlarmViewState extends State<NewAlarmView> {
     );
   }
 }
-
